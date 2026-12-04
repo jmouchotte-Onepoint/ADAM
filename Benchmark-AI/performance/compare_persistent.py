@@ -90,6 +90,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seeds", type=int, default=1000)
+    parser.add_argument(
+        "--functional-only", action="store_true",
+        help="run correctness checks without latency measurements or clinical replay",
+    )
     args = parser.parse_args()
     if args.seeds < 4:
         parser.error("--seeds must be at least 4")
@@ -156,25 +160,28 @@ def main() -> None:
         api_clients.extend((fga, spice))
         store, model = setup_openfga(fga, args.seeds)
         setup_spicedb(spice, args.seeds)
-        verify_decisions(fga, spice, store, model, args.seeds)
+        contract_results = verify_decisions(fga, spice, store, model, args.seeds)
         with connect(application=True) as db:
             for system, api in (("openfga", fga), ("spicedb", spice)):
                 if not protected_read(system, api, db, 0, store, model):
                     raise AssertionError(f"{system} failed to retrieve an authorized record")
                 if protected_read(system, api, db, args.seeds, store, model):
+                    raise AssertionError(f"{system} returned an unassigned record")
+                if protected_read(system, api, db, args.seeds + 1, store, model):
                     raise AssertionError(f"{system} returned a missing record")
         rows, raw = [], []
-        for system, port in (("postgresql", pg_port), ("openfga", fga_port), ("spicedb", spice_port)):
-            for clients in (1, 4):
-                for repeat in range(1, 4):
-                    begin = time.perf_counter()
-                    values = sample(system, port, store, model, clients)
-                    rows.append({"system": system, "clients": clients, "repeat": repeat,
-                                 **summarize(values, time.perf_counter() - begin)})
-                    raw.extend({"system": system, "clients": clients, "repeat": repeat, "ms": value}
-                               for value in values)
-        verify_revocation(fga, spice, store, model)
-        clinical = replay_clinical(fga, spice)
+        if not args.functional_only:
+            for system, port in (("postgresql", pg_port), ("openfga", fga_port), ("spicedb", spice_port)):
+                for clients in (1, 4):
+                    for repeat in range(1, 4):
+                        begin = time.perf_counter()
+                        values = sample(system, port, store, model, clients)
+                        rows.append({"system": system, "clients": clients, "repeat": repeat,
+                                     **summarize(values, time.perf_counter() - begin)})
+                        raw.extend({"system": system, "clients": clients, "repeat": repeat, "ms": value}
+                                   for value in values)
+        contract_results.extend(verify_revocation(fga, spice, store, model))
+        clinical = None if args.functional_only else replay_clinical(fga, spice)
         report = {
             "started_at_utc": started_at, "platform": platform.platform(),
             "postgres_version": version, "seeds": args.seeds,
@@ -184,19 +191,22 @@ def main() -> None:
                               for path in files + [Path(__file__).resolve(),
                                                    ROOT / "Benchmark-AI/performance/compare_authorization.py",
                                                    ROOT / "Benchmark-AI/compare_clinical.py"]},
-            "correctness": "allow, absent record, other subject, other tenant, revocation and unaffected record pass",
+            "authorization_contract": contract_results,
             "clinical_replay": clinical,
-            "protocol": "client time; authorization and record lookup; persistent reused connections; "
-                        "20 warmups, 100 requests per client, 3 repetitions, 1 or 4 clients",
+            "protocol": ("functional correctness only; no latency measurement or clinical replay"
+                         if args.functional_only else
+                         "client time; authorization and record lookup; persistent reused connections; "
+                         "20 warmups, 100 requests per client, 3 repetitions, 1 or 4 clients"),
             "scope": "direct-assignment read only; PostgreSQL-backed service stores and application data; "
                      "ADAM uses RLS, services check then fetch from a separate unrestricted table",
             "limitations": "different protocols, role/permission representations, caches and trust boundaries; "
                            "no atomic service-check/data-read or equivalent distributed consistency claim",
             "rows": rows,
         }
-        (args.output / "latencies.json").write_text(json.dumps(raw, indent=2) + "\n")
+        if not args.functional_only:
+            (args.output / "latencies.json").write_text(json.dumps(raw, indent=2) + "\n")
         (args.output / "results.json").write_text(json.dumps(report, indent=2) + "\n")
-        print(json.dumps({"output": str(args.output), "correctness": report["correctness"]}), flush=True)
+        print(json.dumps({"output": str(args.output), "authorization_contract": contract_results}), flush=True)
     finally:
         for api in api_clients:
             api.close()

@@ -164,7 +164,7 @@ def setup_postgres(count: int) -> tuple[str, list[Path]]:
         admin.execute(
             "INSERT INTO parcours.etapes(id, tenant_id) "
             "SELECT 'parcours-' || i, 'tenantA' FROM generate_series(0, %s) i",
-            (count - 1,),
+            (count,),
         )
         for i in range(count):
             admin.execute(
@@ -177,12 +177,14 @@ def setup_postgres(count: int) -> tuple[str, list[Path]]:
     return version, files
 
 
-def verify_decisions(fga: API, spice: API, store: str, model: str, count: int) -> None:
+def verify_decisions(fga: API, spice: API, store: str, model: str, count: int) -> list[dict]:
     with connect(application=True) as sql:
         cases = [
             ("allowed", sql_check(sql, 0), fga_check(fga, store, model, 0), spice_check(spice, 0), True),
-            ("missing record", sql_check(sql, count), fga_check(fga, store, model, count),
+            ("unassigned existing resource", sql_check(sql, count), fga_check(fga, store, model, count),
              spice_check(spice, count), False),
+            ("absent resource", sql_check(sql, count + 1), fga_check(fga, store, model, count + 1),
+             spice_check(spice, count + 1), False),
         ]
         sql.execute("SELECT set_config('app.adam.user_id','other-user',false)")
         cases.append(("other subject", sql_check(sql, 0), fga_check(fga, store, model, 0, user="other-user"),
@@ -191,9 +193,18 @@ def verify_decisions(fga: API, spice: API, store: str, model: str, count: int) -
                     "set_config('app.adam.tenant_id','tenantB',false)")
         cases.append(("other tenant", sql_check(sql, 0), fga_check(fga, store, model, 0, tenant="tenantB"),
                       spice_check(spice, 0, tenant="tenantB"), False))
+        results = []
         for name, pg, fga_result, spice_result, expected in cases:
             if (pg, fga_result, spice_result) != (expected, expected, expected):
                 raise AssertionError(f"{name}: PostgreSQL={pg}, OpenFGA={fga_result}, SpiceDB={spice_result}")
+            results.append({
+                "case": name,
+                "expected": expected,
+                "postgresql": pg,
+                "openfga": fga_result,
+                "spicedb": spice_result,
+            })
+        return results
 
 
 def sample_system(system: str, port: int, store: str, model: str, clients: int) -> list[float]:
@@ -232,7 +243,7 @@ def sample_system(system: str, port: int, store: str, model: str, clients: int) 
         return [value for batch in pool.map(worker, range(clients)) for value in batch]
 
 
-def verify_revocation(fga: API, spice: API, store: str, model: str) -> None:
+def verify_revocation(fga: API, spice: API, store: str, model: str) -> list[dict]:
     with connect() as admin:
         admin.execute("DELETE FROM relations WHERE object_id = 'parcours-0'")
     fga.post(f"/stores/{store}/write", {
@@ -246,6 +257,12 @@ def verify_revocation(fga: API, spice: API, store: str, model: str) -> None:
         retained = (sql_check(sql, 1), fga_check(fga, store, model, 1), spice_check(spice, 1))
     if revoked != (False, False, False) or retained != (True, True, True):
         raise AssertionError(f"Revocation mismatch: revoked={revoked}, retained={retained}")
+    return [
+        {"case": "committed revocation", "expected": False, "postgresql": revoked[0],
+         "openfga": revoked[1], "spicedb": revoked[2]},
+        {"case": "unrelated assignment remains", "expected": True, "postgresql": retained[0],
+         "openfga": retained[1], "spicedb": retained[2]},
+    ]
 
 
 def main() -> None:

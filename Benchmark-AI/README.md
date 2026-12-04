@@ -413,9 +413,10 @@ each synthetic subject is provisioned as a recorded delegation; the earlier
 campaign in `persistent-1000` predates the A01 identity corrections.
 
 The common subset is one synthetic direct assignment per record and an allowed
-read; checks also verify other subject, absent record, a different tenant
-identifier, and committed revocation. Tenant identity is encoded in the
-external systems' resource IDs, not implemented as a general tenant model.
+read; checks also verify an existing resource without an assignment, an absent
+resource, another subject, a different tenant identifier, committed revocation,
+and an unaffected assignment. The different-tenant check is not a shared
+tenant-isolation test: external systems encode tenant identity in resource IDs.
 PostgreSQL uses the generated RLS policy, materialized permissions and a
 record lookup. The other systems return authorization decisions without an
 application-data lookup. PostgreSQL uses its database protocol and
@@ -428,7 +429,15 @@ The three executions have different storage, durability, policy richness,
 protocols, and internal caches. They do not compare equivalent clinical
 workloads or support a general speedup claim.
 
-The manuscript additionally reports the stronger persistent-store experiment:
+For a scenario-neutral functional run with no latency measurement or clinical
+replay, use `compare_persistent.py` with `--functional-only`. It checks the
+shared direct-assignment contract and writes expected and observed decisions
+to [`results.json`](../Results/comparison/scenario-neutral-1000/results.json)
+without creating `latencies.json`.
+
+Separately, the repository retains the full persistent-store benchmark run.
+The manuscript reports only the functional direct-assignment contract above;
+it does not report this run's latency measurements or synthetic pathway replay:
 
 ```sh
 uv run --locked --group validation python Benchmark-AI/performance/compare_persistent.py \
