@@ -90,3 +90,37 @@ BEGIN
     END LOOP;
 END;
 $$;
+
+-- A01-10 : politique d'insertion de base réaffirmée ; l'exposition en baseline
+-- vient du droit d'INSERT direct réaccordé plus bas, pas de cette politique.
+DROP POLICY IF EXISTS policy_insert_permissions ON permissions;
+CREATE POLICY policy_insert_permissions
+    ON permissions
+    FOR INSERT
+    WITH CHECK (
+        fn_check_model_condition(
+            'PERMISSIONS', user_type, user_id, relation, object_type, object_id
+        ) IS NOT NULL
+        AND tenant_id = (SELECT get_current_tenant_id())
+        AND (SELECT get_current_user_id()) IS NOT NULL
+);
+
+-- A01-9 / A01-10 : avant durcissement la dérivation s'exécutait comme l'appelant.
+-- On la remet en SECURITY INVOKER (propriété postgres) pour la baseline.
+DO $$
+DECLARE
+    v_function RECORD;
+BEGIN
+    FOR v_function IN
+        SELECT p.oid::regprocedure AS signature
+          FROM pg_proc AS p
+          JOIN pg_namespace AS n ON n.oid = p.pronamespace
+         WHERE n.nspname = current_schema()
+           AND p.proname IN ('fn_recursive_insert_roles_permissions',
+                             'fn_insert_roles_permissions_from_relation')
+    LOOP
+        EXECUTE format('ALTER FUNCTION %s SECURITY INVOKER', v_function.signature);
+        EXECUTE format('ALTER FUNCTION %s OWNER TO postgres', v_function.signature);
+    END LOOP;
+END;
+$$;

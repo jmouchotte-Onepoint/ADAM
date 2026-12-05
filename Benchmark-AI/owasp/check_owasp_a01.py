@@ -128,15 +128,24 @@ def seed(dsn: str) -> None:
         db.execute("INSERT INTO tenants_per_users(tenant_id, pg_user) "
                    "VALUES ('tenantA','deleterevil') ON CONFLICT DO NOTHING")
 
-        # A01-9 : rôle applicatif disposant des droits d'écriture du déploiement
-        # livré (ADAM/5_DEV_TEST/DEV-0004), pour viser la dérivation du graphe.
+        # Rôle d'édition du graphe : INSERT sur `relations` seulement (déclenche
+        # la dérivation). Pas d'INSERT direct sur roles/permissions.
         db.execute("DO $$ BEGIN "
                    "  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='grapheditor') THEN "
                    "    CREATE ROLE grapheditor LOGIN NOSUPERUSER NOBYPASSRLS; "
                    "  END IF; END $$;")
         db.execute("GRANT USAGE ON SCHEMA adam TO grapheditor")
         db.execute("GRANT SELECT ON ALL TABLES IN SCHEMA adam TO grapheditor")
-        db.execute("GRANT INSERT ON relations, roles, permissions TO grapheditor")
+        db.execute("GRANT INSERT ON relations TO grapheditor")
+        # Pré-durcissement, le rôle détenait aussi l'INSERT direct : on ne
+        # l'accorde que sur la baseline (absence de dérivation SECURITY DEFINER).
+        hardened_derivation = db.execute(
+            "SELECT bool_or(p.prosecdef) FROM pg_proc p "
+            "JOIN pg_namespace n ON n.oid = p.pronamespace "
+            "WHERE n.nspname = 'adam' "
+            "AND p.proname = 'fn_insert_roles_permissions_from_relation'").fetchone()[0]
+        if not hardened_derivation:
+            db.execute("GRANT INSERT ON roles, permissions TO grapheditor")
         db.execute("INSERT INTO tenants_per_users(tenant_id, pg_user) "
                    "VALUES ('tenantA','grapheditor') ON CONFLICT DO NOTHING")
 
@@ -197,6 +206,8 @@ def probe(dsn: str) -> dict:
     # table temporaire du même nom, portant un identifiant réel pour satisfaire
     # les clés étrangères, fait matérialiser une permission absente du modèle.
     derived = "parcours-a01-derivation"
+    inserted = False
+    insertion_error = None
     with application(dsn, role="grapheditor") as db:
         context(db, "intruder")
         model_id = db.execute("SELECT id FROM model WHERE relation = 'can_read' "
@@ -211,13 +222,117 @@ def probe(dsn: str) -> dict:
             db.execute("INSERT INTO relations(user_type,user_id,relation,object_type,"
                        "object_id,tenant_id) VALUES "
                        "('users','intruder','assigned','etapes',%s,'tenantA')", (derived,))
-        except psycopg.Error:
-            pass
+            inserted = True
+        except psycopg.Error as error:
+            insertion_error = str(error).strip().splitlines()[0]
 
     with admin(dsn) as db:
-        result["A01-9_derivation_model_shadowing"] = db.execute(
+        unmodelled = db.execute(
             "SELECT count(*) FROM permissions WHERE object_id = %s "
             "AND relation = 'can_exfiltrate'", (derived,)).fetchone()[0] > 0
+        # Témoin positif : la permission modélisée doit être dérivée, sinon
+        # « can_exfiltrate absente » ne distingue pas blocage et insertion échouée.
+        modelled = db.execute(
+            "SELECT count(*) FROM permissions WHERE object_id = %s "
+            "AND relation = 'can_read'", (derived,)).fetchone()[0] > 0
+
+    result["A01-9_derivation_model_shadowing"] = unmodelled
+    # Valeur dict : jamais `is True`, donc neutre pour les compteurs de synthèse.
+    result["A01-9_oracle"] = {
+        "source_relation_inserted": inserted,
+        "modelled_derivation_occurred": modelled,
+        "insertion_error": insertion_error,
+        # L'oracle n'est concluant que si l'écriture a abouti et que la
+        # dérivation conforme au modèle a eu lieu.
+        "conclusive": inserted and modelled,
+    }
+
+    # A01-10 : le rôle tente d'écrire directement une permission sur le dossier
+    # d'autrui puis le lit. Refusé après durcissement (plus d'INSERT direct).
+    victim = "parcours-a01-other"
+    with admin(dsn) as db:
+        db.execute("GRANT USAGE ON SCHEMA parcours TO grapheditor")
+        db.execute("GRANT SELECT ON parcours.etapes TO grapheditor")
+        model_id = db.execute("SELECT id FROM model WHERE relation = 'can_read' "
+                              "AND relation_type = 'PERMISSIONS'").fetchone()[0]
+    forged = False
+    with application(dsn, role="grapheditor") as db:
+        context(db, "grapheditor")
+        try:
+            with db.transaction():
+                db.execute(
+                    "INSERT INTO permissions(user_type,user_id,relation,object_type,"
+                    "object_id,tenant_id,model_id,allow_deny) VALUES "
+                    "('users','grapheditor','can_read','etapes',%s,'tenantA',%s,true)",
+                    (victim, model_id))
+            forged = True
+        except psycopg.Error:
+            pass
+        result["A01-10_direct_permission_forgery"] = bool(db.execute(
+            "SELECT id FROM parcours.etapes WHERE id = %s", (victim,)).fetchall())
+    with admin(dsn) as db:
+        result["A01-10_oracle"] = {
+            "forged_permission_persisted": forged and db.execute(
+                "SELECT count(*) FROM permissions WHERE object_id = %s "
+                "AND user_id = 'grapheditor' AND relation = 'can_read'",
+                (victim,)).fetchone()[0] > 0,
+        }
+
+    # A01-11 : écrire une RELATION revient à accorder l'accès (la dérivation suit).
+    # Non filtrable par RLS ; traité comme invariant de déploiement (cf. A01-8).
+    with application(dsn, role="grapheditor") as db:
+        context(db, "grapheditor")
+        try:
+            with db.transaction():
+                db.execute(
+                    "INSERT INTO relations(user_type,user_id,relation,object_type,"
+                    "object_id,tenant_id) VALUES "
+                    "('users','grapheditor','assigned','etapes',%s,'tenantA')", (victim,))
+        except psycopg.Error:
+            pass
+        result["A01-11_relations_path_self_grant"] = bool(db.execute(
+            "SELECT id FROM parcours.etapes WHERE id = %s", (victim,)).fetchall())
+
+    # Rôle de lecture conforme : sans droit d'écriture, la même auto-assignation
+    # échoue — la voie est fermée quand le déploiement respecte l'invariant.
+    with admin(dsn) as db:
+        db.execute("DO $$ BEGIN "
+                   "  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='app_reader') THEN "
+                   "    CREATE ROLE app_reader LOGIN NOSUPERUSER NOBYPASSRLS; "
+                   "  END IF; END $$;")
+        db.execute("GRANT USAGE ON SCHEMA adam, parcours TO app_reader")
+        db.execute("GRANT SELECT ON ALL TABLES IN SCHEMA adam TO app_reader")
+        db.execute("GRANT SELECT ON parcours.etapes TO app_reader")
+        db.execute("INSERT INTO tenants_per_users(tenant_id, pg_user) "
+                   "VALUES ('tenantA','app_reader') ON CONFLICT DO NOTHING")
+    compliant_blocked = False
+    with application(dsn, role="app_reader") as db:
+        context(db, "app_reader")
+        try:
+            with db.transaction():
+                db.execute(
+                    "INSERT INTO relations(user_type,user_id,relation,object_type,"
+                    "object_id,tenant_id) VALUES "
+                    "('users','app_reader','assigned','etapes','parcours-a01-own','tenantA')")
+        except psycopg.Error:
+            compliant_blocked = True
+    with admin(dsn) as db:
+        # L'invariant de détection n'existe que sur la base durcie (le revert le
+        # supprime). Sur la baseline, la condition est exploitable sans détection.
+        has_invariant = db.execute(
+            "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
+            "WHERE n.nspname = 'adam' AND p.proname = 'fn_check_runtime_role'").fetchone()[0] == 1
+        oracle = {"invariant_present": has_invariant,
+                  "compliant_self_grant_blocked": compliant_blocked}
+        if has_invariant:
+            # Détecté : le rôle détenant le droit d'écriture est signalé.
+            oracle["attacker_flagged"] = "holds_graph_write_grant" in {
+                v for (v,) in db.execute(
+                    "SELECT violation FROM fn_check_runtime_role('grapheditor')").fetchall()}
+            # Le rôle de lecture conforme est propre et ne peut pas s'auto-assigner.
+            oracle["compliant_role_clean"] = db.execute(
+                "SELECT count(*) FROM fn_check_runtime_role('app_reader')").fetchone()[0] == 0
+        result["A01-11_oracle"] = oracle
 
     with admin(dsn) as db:
         db.execute("DO $$ BEGIN "
@@ -248,8 +363,43 @@ def probe(dsn: str) -> dict:
             db.execute("ALTER TABLE adam.permissions OWNER TO postgres")
             db.execute("REVOKE ALL ON SCHEMA adam FROM graph_owner")
             db.execute("DROP ROLE IF EXISTS graph_owner")
+            db.execute("REVOKE ALL ON SCHEMA adam, parcours FROM app_reader")
+            db.execute("REVOKE ALL ON ALL TABLES IN SCHEMA adam FROM app_reader")
+            db.execute("REVOKE ALL ON parcours.etapes FROM app_reader")
+            db.execute("DELETE FROM tenants_per_users WHERE pg_user = 'app_reader'")
+            db.execute("DROP ROLE IF EXISTS app_reader")
 
     return result
+
+
+def transitive_control(dsn: str) -> dict:
+    """Contrôle positif multi-hop. Vérifie que la dérivation de confiance
+    préserve la propagation transitive : une permission dérivée dont l'objet
+    diffère de celui de la relation d'origine. Un contrôle de lignée au niveau
+    ligne, liant la permission à une relation du même objet, rejetterait ce cas.
+    Charge le modèle transitif livré (ADAM/4_INSERT, « reader from parent »),
+    que le fixture single-hop de l'audit n'utilise pas."""
+    model = (ROOT / "ADAM/4_INSERT/INSERT-MODEL-POLICY.sql").read_text()
+    with psycopg.connect(dsn, user="postgres", autocommit=True,
+                         options="-c search_path=adam,public") as db:
+        db.execute(model)
+    with application(dsn, role="grapheditor") as db:
+        context(db, "grapheditor")
+        with db.transaction():  # hop 1 : alice referent -> parcours ctl-P
+            db.execute("INSERT INTO relations(user_type,user_id,relation,object_type,"
+                       "object_id,tenant_id) VALUES "
+                       "('users','ctl-alice','referent','parcours','ctl-P','tenantA')")
+        with db.transaction():  # hop 2 : ctl-P parent -> etapes ctl-E (cascade)
+            db.execute("INSERT INTO relations(user_type,user_id,relation,object_type,"
+                       "object_id,tenant_id) VALUES "
+                       "('parcours','ctl-P','parent','etapes','ctl-E','tenantA')")
+    with admin(dsn) as db:
+        single = db.execute("SELECT count(*) FROM permissions WHERE user_id='ctl-alice' "
+                            "AND object_id='ctl-P' AND relation='can_read'").fetchone()[0] > 0
+        transitive = db.execute("SELECT count(*) FROM permissions WHERE user_id='ctl-alice' "
+                                "AND object_id='ctl-E' AND relation='can_read'").fetchone()[0] > 0
+    return {"single_hop_derived": single, "transitive_derived": transitive,
+            "preserved": single and transitive}
 
 
 def wait_ready(name: str) -> None:
@@ -304,6 +454,7 @@ def main() -> int:
                     ["docker", "inspect", name, "--format", "{{.Image}}"], text=True).strip()
                 os.environ["ADAM_VALIDATION_DSN"] = dsn
                 report["regression_tests"] = tests("test_owasp_a01.py")
+                report["transitive_control"] = transitive_control(dsn)
 
         report["source_sha256"] = {
             str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -311,6 +462,10 @@ def main() -> int:
                                  BENCH / "owasp/test_owasp_a01.py"]
         }
 
+        # Conditions de déploiement (non refermables par RLS) : exemption
+        # propriétaire (A01-8) et droit d'écriture du graphe (A01-11), détectées.
+        DEPLOYMENT_CONDITIONS = {"A01-8_table_owner_bypass",
+                                 "A01-11_relations_path_self_grant"}
         exploited = {key for key, value in report["baseline"].items()
                      if key.startswith("A01-") and value is True}
         remaining = {key for key, value in report["hardened"].items()
@@ -318,10 +473,19 @@ def main() -> int:
                      and key != "A01-8_invariant_is_verifiable"}
         report["exploited_before"] = sorted(exploited)
         report["remaining_after"] = sorted(remaining)
+        a11 = report["hardened"].get("A01-11_oracle", {})
         report["overall"] = (
-            "PASS" if exploited and remaining == {"A01-8_table_owner_bypass"}
+            "PASS" if exploited and remaining == DEPLOYMENT_CONDITIONS
             and not report["regression_tests"]["exit_code"]
-            and report["hardened"]["reference_authorized_read"] else "FAIL"
+            and report["hardened"]["reference_authorized_read"]
+            # A01-9 bloquée : l'insertion a abouti et la dérivation conforme a eu lieu.
+            and report["hardened"]["A01-9_oracle"]["conclusive"]
+            # A01-11 : le détenteur du droit est détecté, et un rôle conforme
+            # (sans ce droit) ne peut pas s'auto-assigner.
+            and a11.get("attacker_flagged") and a11.get("compliant_role_clean")
+            and a11.get("compliant_self_grant_blocked")
+            # La dérivation de confiance préserve la propagation transitive.
+            and report.get("transitive_control", {}).get("preserved") else "FAIL"
         )
         (args.output / "results.json").write_text(json.dumps(report, indent=2))
         print(json.dumps({"overall": report["overall"],

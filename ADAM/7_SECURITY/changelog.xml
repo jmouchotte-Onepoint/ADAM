@@ -9,4 +9,9 @@
         <sqlFile path="SECURITY-SEARCH-PATH.sql" relativeToChangelogFile="true" splitStatements="false"/>
     </changeSet>
 
+    <changeSet author="adam" id="SECURITY-DERIVATION-TRUST" runAlways="true">
+        <comment>SECURITE : la dérivation crée les permissions comme rôle de confiance ; les rôles applicatifs n'ont pas d'INSERT direct (OWASP A01)</comment>
+        <sqlFile path="SECURITY-DERIVATION-TRUST.sql" relativeToChangelogFile="true" splitStatements="false"/>
+    </changeSet>
+
 </databaseChangeLog>

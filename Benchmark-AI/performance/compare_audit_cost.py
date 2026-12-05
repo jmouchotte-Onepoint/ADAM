@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -28,8 +29,8 @@ from uuid import uuid4
 
 import psycopg
 
-from owasp.check_owasp_a01 import POSTGRES_IMAGE, install, is_audit_trail, wait_ready
-from run import CHANGELOG, server_execution_ms, sql_files, summarize
+from owasp.check_owasp_a01 import POSTGRES_IMAGE, REVERT, install, is_audit_trail, wait_ready
+from run import CHANGELOG, FIXTURE, RLS_POLICY, ROOT, server_execution_ms, sql_files, summarize
 
 SEEDS = 300
 MEASURED_READS = 100
@@ -113,12 +114,12 @@ def main() -> int:
     }
 
     report: dict = {"started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                    "seeds": SEEDS, "measured_reads": MEASURED_READS,
+                    "seeds": SEEDS, "measured_reads": MEASURED_READS, "cpus": 2,
                     "measurement": "PostgreSQL EXPLAIN ANALYZE Execution Time; TIMING OFF"}
     for variant, (selected, revert) in variants.items():
         name = f"adam-audit-cost-{variant}-" + uuid4().hex[:8]
         subprocess.run([
-            "docker", "run", "--detach", "--name", name, "--cpus=1", "--memory=1g",
+            "docker", "run", "--detach", "--name", name, "--cpus=2", "--memory=1g",
             "--publish", "127.0.0.1::5432", "--env", "POSTGRES_HOST_AUTH_METHOD=trust",
             "--env", "POSTGRES_DB=validation", POSTGRES_IMAGE,
         ], check=True, stdout=subprocess.DEVNULL)
@@ -129,8 +130,18 @@ def main() -> int:
             dsn = f"host=127.0.0.1 port={port} dbname=validation"
             install(dsn, selected, revert=revert)
             report[variant] = measure(dsn, variant)
+            if variant == "audited":
+                report["server_version"] = subprocess.check_output(
+                    ["docker", "exec", name, "postgres", "--version"], text=True).strip()
+                report["docker_image"] = subprocess.check_output(
+                    ["docker", "inspect", name, "--format", "{{.Image}}"], text=True).strip()
         finally:
             subprocess.run(["docker", "rm", "--force", name], check=True, stdout=subprocess.DEVNULL)
+
+    report["source_sha256"] = {
+        str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(set(files), key=str) + [FIXTURE, RLS_POLICY, REVERT]
+    }
 
     for operation in ("graph_insert", "protected_read"):
         report.setdefault("ratios", {})[operation] = {

@@ -249,6 +249,21 @@ class BrokenAccessControlTests(DatabaseTest):
             self.admin.execute("REVOKE ALL ON SCHEMA adam FROM graph_owner")
             self.admin.execute("DROP ROLE IF EXISTS graph_owner")
 
+        # Écrire une table d'autorisation revient à pouvoir altérer l'accès :
+        # l'invariant signale aussi bien le graphe (relations) que le modèle de
+        # dérivation (model), au-delà des seules relations/roles/permissions.
+        for tbl in ("relations", "model"):
+            self.admin.execute("DROP ROLE IF EXISTS graph_writer_probe")
+            self.admin.execute("CREATE ROLE graph_writer_probe NOSUPERUSER NOBYPASSRLS")
+            self.admin.execute("GRANT USAGE ON SCHEMA adam TO graph_writer_probe")
+            self.admin.execute(f"GRANT INSERT ON {tbl} TO graph_writer_probe")
+            try:
+                self.assertIn("holds_graph_write_grant", violations("graph_writer_probe"))
+            finally:
+                self.admin.execute(f"REVOKE ALL ON {tbl} FROM graph_writer_probe")
+                self.admin.execute("REVOKE ALL ON SCHEMA adam FROM graph_writer_probe")
+                self.admin.execute("DROP ROLE IF EXISTS graph_writer_probe")
+
     # ------------------------------------------------------------------ util
     def _attach_denying_rule(self) -> str:
         rule = self.admin.execute(
