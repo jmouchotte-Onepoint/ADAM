@@ -29,7 +29,8 @@ GRANT USAGE ON SCHEMA adam, parcours TO read_validation;
 GRANT SELECT ON ALL TABLES IN SCHEMA adam TO read_validation;
 GRANT SELECT, UPDATE, DELETE ON protected_records TO read_validation;
 GRANT SELECT ON parcours.etapes TO read_validation;
-GRANT INSERT, DELETE ON relations TO read_validation;
+-- Le rôle de lecture n'écrit pas le graphe (écrire une relation accorde l'accès).
+-- Ce droit relève du provisionnement ; l'invariant de déploiement le vérifie.
 
 INSERT INTO model(relation_type, relation_source, user_type, relation, object_type)
 VALUES ('RELATIONS', 'assigned', 'users', 'assigned', 'etapes');

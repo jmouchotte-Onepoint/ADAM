@@ -38,5 +38,22 @@ AS $$
     JOIN pg_namespace AS schema_of ON schema_of.oid = protected.relnamespace
     WHERE runtime.rolname = p_role
       AND schema_of.nspname <> 'information_schema'
-      AND left(schema_of.nspname, 3) <> 'pg_';
+      AND left(schema_of.nspname, 3) <> 'pg_'
+    -- Tout droit d'écriture (INSERT/UPDATE/DELETE) sur une table qui définit
+    -- l'autorisation (graphe, modèle, règles, attributs, délégations) peut
+    -- l'altérer : signalé quel que soit le verbe. Les tables de données et le
+    -- journal d'audit en sont exclus.
+    UNION ALL
+    SELECT 'holds_graph_write_grant', c.relname::text || ' (' || lower(v.verb) || ')'
+    FROM pg_class AS c
+    JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    CROSS JOIN (VALUES ('INSERT'), ('UPDATE'), ('DELETE')) AS v(verb)
+    WHERE n.nspname = 'adam'
+      AND c.relkind IN ('r', 'p')
+      AND c.relname IN ('relations', 'roles', 'permissions', 'model', 'dynamic_rules',
+                        'model_rules', 'relations_rules', 'roles_rules', 'permissions_rules',
+                        'relations_attributes', 'roles_attributes', 'permissions_attributes',
+                        'users_per_pg_user', 'tenants_per_users', 'tenants')
+      AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = p_role)
+      AND has_table_privilege(p_role, c.oid, v.verb);
 $$;

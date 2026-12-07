@@ -26,8 +26,10 @@ class LifecycleTests(DatabaseTest):
         self.assertTrue(self.visible())
 
     def test_unknown_model_rejected(self) -> None:
+        # Via le provisionnement (self.admin) : on teste le rejet par le modèle,
+        # pas l'absence de privilège (le rôle de lecture n'écrit plus le graphe).
         with self.assertRaises(psycopg.Error):
-            self.app.execute(
+            self.admin.execute(
                 "INSERT INTO relations(user_type,user_id,relation,object_type,object_id,tenant_id) "
                 "VALUES ('users','nurse','unknown-model','etapes',%s,'tenantA')", (self.record,)
             )
