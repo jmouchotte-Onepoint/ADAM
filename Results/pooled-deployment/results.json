@@ -1,0 +1,20 @@
+{
+  "deployment": "single pooled database role serving several end users",
+  "pool_role": "app_pool",
+  "registered_subjects": [
+    "pool-alice",
+    "pool-bob"
+  ],
+  "unregistered_subject": "pool-mallory",
+  "Q1_pool_acts_as_registered_subject": true,
+  "Q1b_pool_switches_between_registered_subjects": true,
+  "Q1c_pool_reads_other_users_record_by_switching": true,
+  "Q2_unregistered_subject_blocked": true,
+  "Q3_tenant_switch_blocked": true,
+  "Q4_denied_without_attribute": true,
+  "Q4_self_asserted_attribute_blocked": true,
+  "Q4_allowed_after_registered_attribute": true,
+  "boundary_is_the_registration_set_not_the_session": true,
+  "residual_risk": "Under pooling the session chooses the subject among those the pool role is registered for, so whichever component sets it holds the authority to act as any registered user. A01-1 and A01-2 are contained to that set rather than closed; A01-3 remains closed because attributes are not session-settable.",
+  "verdict": "CONTAINED: session cannot escape the registration set"
+}

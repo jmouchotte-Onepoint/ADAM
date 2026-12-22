@@ -1,0 +1,208 @@
+{
+  "retraction": {
+    "depth_one_two_sources": {
+      "can_read_rows_after_one": 1,
+      "can_read_rows_after_two": 2,
+      "can_read_rows_after_removing_first": 1,
+      "all_perms_after_removing_both": 0,
+      "no_over_revocation": true,
+      "no_over_permission": true,
+      "one_row_per_justification": true
+    },
+    "depth_two_two_paths": {
+      "max_depth_observed": 2,
+      "perms_after_one_path": 4,
+      "perms_after_two_paths": 8,
+      "perms_after_removing_first_path": 8,
+      "perms_after_removing_both": 8,
+      "derivation_reached_depth_two": true,
+      "no_over_revocation": true,
+      "no_over_permission": false
+    },
+    "soft_closure_by_expiry": {
+      "perm_rows_before": 3,
+      "perm_rows_after_expiring_one": 3,
+      "rows_removed": 0,
+      "note": "expiry is a request-time predicate, not a retraction; rows are expected to remain and be filtered at read time"
+    }
+  },
+  "confluence": {
+    "trials": 5,
+    "divergences": 0,
+    "detail": [
+      {
+        "trial": 0,
+        "serial": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "concurrent": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "identical": true,
+        "errors": []
+      },
+      {
+        "trial": 1,
+        "serial": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "concurrent": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "identical": true,
+        "errors": []
+      },
+      {
+        "trial": 2,
+        "serial": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "concurrent": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "identical": true,
+        "errors": []
+      },
+      {
+        "trial": 3,
+        "serial": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "concurrent": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "identical": true,
+        "errors": []
+      },
+      {
+        "trial": 4,
+        "serial": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "concurrent": [
+          [
+            "can_download",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ],
+          [
+            "can_read",
+            1
+          ]
+        ],
+        "identical": true,
+        "errors": []
+      }
+    ],
+    "confluent_on_tested_trials": true
+  },
+  "verdict": "DIVERGENCE FOUND",
+  "root_cause_depth_two": {
+    "observed": "derived permissions survive deletion of every subject-side source",
+    "lineage": "at depth>=2 parent_relation_id references the structural edge traversed last (containers--parent-->documents), not the subject's originating grant (user--owner-->container); ancestor_relation_id is NULL for these rows",
+    "consequence": "the ON DELETE CASCADE on parent_relation_id never fires when the originating grant is removed, leaving an over-permission with no justifying source",
+    "scope": "composed (multi-hop) derivations only; depth-one derivations retract correctly"
+  }
+}

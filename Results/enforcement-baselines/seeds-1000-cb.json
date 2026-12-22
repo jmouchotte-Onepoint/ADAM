@@ -1,0 +1,84 @@
+{
+  "seeds": 1000,
+  "repeats": 3,
+  "measured_per_repeat": 60,
+  "warmup": 20,
+  "container_limits": "1 CPU, 1 GiB",
+  "measurement": "EXPLAIN ANALYZE (execution, planning) plus uninstrumented client wall time; regime order counterbalanced",
+  "server_version": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "regimes": {
+    "none": {
+      "n": 540,
+      "wall_p50": 0.2352,
+      "wall_p95": 0.2841,
+      "wall_mean": 0.2409,
+      "wall_stdev": 0.031,
+      "exec_p50": 0.006,
+      "exec_p95": 0.008,
+      "exec_p99": 0.01,
+      "exec_mean": 0.0063,
+      "exec_stdev": 0.001,
+      "plan_p50": 0.029,
+      "plan_p95": 0.04,
+      "plan_stdev": 0.004,
+      "total_p50": 0.035
+    },
+    "static": {
+      "n": 540,
+      "wall_p50": 0.2196,
+      "wall_p95": 0.2601,
+      "wall_mean": 0.2249,
+      "wall_stdev": 0.0226,
+      "exec_p50": 0.007,
+      "exec_p95": 0.01,
+      "exec_p99": 0.013,
+      "exec_mean": 0.0075,
+      "exec_stdev": 0.0015,
+      "plan_p50": 0.008,
+      "plan_p95": 0.011,
+      "plan_stdev": 0.0017,
+      "total_p50": 0.015,
+      "exec_factor_vs_none": 1.17,
+      "wall_factor_vs_none": 0.93,
+      "total_factor_vs_none": 0.43
+    },
+    "adam": {
+      "n": 540,
+      "wall_p50": 0.422,
+      "wall_p95": 0.6463,
+      "wall_mean": 0.4703,
+      "wall_stdev": 0.1911,
+      "exec_p50": 0.151,
+      "exec_p95": 0.177,
+      "exec_p99": 0.209,
+      "exec_mean": 0.155,
+      "exec_stdev": 0.0132,
+      "plan_p50": 0.599,
+      "plan_p95": 0.642,
+      "plan_stdev": 0.031,
+      "total_p50": 0.75,
+      "exec_factor_vs_none": 25.17,
+      "wall_factor_vs_none": 1.79,
+      "total_factor_vs_none": 21.43,
+      "exec_factor_vs_static": 21.57,
+      "wall_factor_vs_static": 1.92
+    }
+  },
+  "order_blocks": [
+    [
+      "none",
+      "static",
+      "adam"
+    ],
+    [
+      "static",
+      "adam",
+      "none"
+    ],
+    [
+      "adam",
+      "none",
+      "static"
+    ]
+  ]
+}

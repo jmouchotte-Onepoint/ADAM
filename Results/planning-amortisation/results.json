@@ -1,0 +1,28 @@
+{
+  "n_per_mode": 200,
+  "container_limits": "1 CPU, 1 GiB",
+  "explain_unprepared": {
+    "exec_p50": 0.358,
+    "plan_p50": 1.294,
+    "server_total_p50": 1.652
+  },
+  "simple_unprepared": {
+    "calls": 220,
+    "plan_ms_per_call": 1.2536,
+    "exec_ms_per_call": 0.2865
+  },
+  "prepared": {
+    "calls": 220,
+    "plan_ms_per_call": 0.0774,
+    "exec_ms_per_call": 0.2662
+  },
+  "findings": {
+    "explain_reports_planning_ms": 1.294,
+    "real_unprepared_planning_ms": 1.2536,
+    "real_prepared_planning_ms": 0.0774,
+    "explain_inflates_planning_by": 1.03,
+    "plan_reuse_amortises_planning_by": 16.2,
+    "planning_dominates_unprepared": true,
+    "planning_dominates_prepared": false
+  }
+}

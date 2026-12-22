@@ -1,0 +1,88 @@
+{
+  "seeds": 300,
+  "repeats": 3,
+  "measured_per_repeat": 50,
+  "container_limits": "1 CPU, 1 GiB",
+  "design": "2 predicate forms x 2 builds, one container, one session",
+  "server_version": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cells": {
+    "hardened/correlated": {
+      "n": 150,
+      "exec_p50": 0.265,
+      "exec_p95": 0.372,
+      "exec_min": 0.2,
+      "exec_max": 0.85,
+      "exec_stdev": 0.0712,
+      "plan_p50": 0.759
+    },
+    "hardened/decorrelated": {
+      "n": 150,
+      "exec_p50": 17.955,
+      "exec_p95": 19.856,
+      "exec_min": 17.225,
+      "exec_max": 83.982,
+      "exec_stdev": 5.4994,
+      "plan_p50": 0.785
+    },
+    "baseline/correlated": {
+      "n": 150,
+      "exec_p50": 0.07,
+      "exec_p95": 0.084,
+      "exec_min": 0.061,
+      "exec_max": 0.094,
+      "exec_stdev": 0.0068,
+      "plan_p50": 0.36
+    },
+    "baseline/decorrelated": {
+      "n": 150,
+      "exec_p50": 0.635,
+      "exec_p95": 0.725,
+      "exec_min": 0.569,
+      "exec_max": 0.838,
+      "exec_stdev": 0.0383,
+      "plan_p50": 0.361
+    }
+  },
+  "policy_size": {
+    "0_attributes": {
+      "n": 150,
+      "exec_p50": 0.06,
+      "exec_p95": 0.081,
+      "exec_min": 0.057,
+      "exec_max": 0.099,
+      "exec_stdev": 0.0074,
+      "plan_p50": 0.357
+    },
+    "1_attributes": {
+      "n": 150,
+      "exec_p50": 0.068,
+      "exec_p95": 0.087,
+      "exec_min": 0.062,
+      "exec_max": 0.097,
+      "exec_stdev": 0.0075,
+      "plan_p50": 0.357
+    },
+    "4_attributes": {
+      "n": 150,
+      "exec_p50": 0.079,
+      "exec_p95": 0.1,
+      "exec_min": 0.069,
+      "exec_max": 0.319,
+      "exec_stdev": 0.0212,
+      "plan_p50": 0.367
+    },
+    "16_attributes": {
+      "n": 150,
+      "exec_p50": 0.105,
+      "exec_p95": 0.14,
+      "exec_min": 0.096,
+      "exec_max": 0.16,
+      "exec_stdev": 0.0136,
+      "plan_p50": 0.361
+    }
+  },
+  "hardening_factor": {
+    "correlated": 3.79,
+    "decorrelated": 28.28
+  }
+}

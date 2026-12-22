@@ -1,0 +1,49 @@
+{
+  "seeds": 1000,
+  "repeats": 5,
+  "measured_per_repeat": 100,
+  "warmup": 20,
+  "container_limits": "1 CPU, 1 GiB",
+  "measurement": "EXPLAIN ANALYZE; execution and planning reported separately",
+  "server_version": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "regimes": {
+    "none": {
+      "n": 500,
+      "exec_p50": 0.007,
+      "exec_p95": 0.009,
+      "exec_p99": 0.014,
+      "exec_mean": 0.0073,
+      "exec_stdev": 0.0013,
+      "plan_p50": 0.031,
+      "plan_p95": 0.039,
+      "total_p50": 0.038
+    },
+    "static": {
+      "n": 500,
+      "exec_p50": 0.008,
+      "exec_p95": 0.013,
+      "exec_p99": 0.016,
+      "exec_mean": 0.0083,
+      "exec_stdev": 0.0028,
+      "plan_p50": 0.008,
+      "plan_p95": 0.012,
+      "total_p50": 0.016,
+      "exec_factor_vs_none": 1.14,
+      "total_factor_vs_none": 0.42
+    },
+    "adam": {
+      "n": 500,
+      "exec_p50": 0.181,
+      "exec_p95": 0.234,
+      "exec_p99": 0.307,
+      "exec_mean": 0.1888,
+      "exec_stdev": 0.0289,
+      "plan_p50": 0.68,
+      "plan_p95": 0.822,
+      "total_p50": 0.861,
+      "exec_factor_vs_none": 25.86,
+      "total_factor_vs_none": 22.66,
+      "exec_factor_vs_static": 22.62
+    }
+  }
+}

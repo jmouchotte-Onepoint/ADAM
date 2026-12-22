@@ -1,0 +1,525 @@
+{
+  "started_at_utc": "2026-12-15T13:24:10Z",
+  "postgres_version": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "docker_image": "sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336",
+  "d_max_in_implementation": 5,
+  "protocol": "one container, one session; per cell the model is rebuilt with b terminal permissions per hop and a chain of d structural hops, then one relation is inserted and the statement timed; the AFTER INSERT trigger runs derivation inside that statement",
+  "cells": [
+    {
+      "b": 8,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 7.1861,
+      "insert_ms_min": 6.6283,
+      "insert_ms_max": 7.532,
+      "derived_roles_median": 4,
+      "derived_permissions_median": 40,
+      "max_depth_observed": 4
+    },
+    {
+      "b": 4,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 2.9165,
+      "insert_ms_min": 2.6112,
+      "insert_ms_max": 3.6002,
+      "derived_roles_median": 1,
+      "derived_permissions_median": 8,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 2,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 2.2775,
+      "insert_ms_min": 2.1519,
+      "insert_ms_max": 2.7045,
+      "derived_roles_median": 1,
+      "derived_permissions_median": 4,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 8,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 3.7807,
+      "insert_ms_min": 3.6211,
+      "insert_ms_max": 4.5386,
+      "derived_roles_median": 1,
+      "derived_permissions_median": 16,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 1,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 2.5023,
+      "insert_ms_min": 2.4287,
+      "insert_ms_max": 2.8946,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 1,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 3.1204,
+      "insert_ms_min": 2.7832,
+      "insert_ms_max": 4.2565,
+      "derived_roles_median": 3,
+      "derived_permissions_median": 4,
+      "max_depth_observed": 3
+    },
+    {
+      "b": 2,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 2.9338,
+      "insert_ms_min": 2.7932,
+      "insert_ms_max": 3.5509,
+      "derived_roles_median": 2,
+      "derived_permissions_median": 6,
+      "max_depth_observed": 2
+    },
+    {
+      "b": 2,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 3.4697,
+      "insert_ms_min": 3.2844,
+      "insert_ms_max": 6.1217,
+      "derived_roles_median": 3,
+      "derived_permissions_median": 8,
+      "max_depth_observed": 3
+    },
+    {
+      "b": 1,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 1.935,
+      "insert_ms_min": 1.7353,
+      "insert_ms_max": 2.2905,
+      "derived_roles_median": 1,
+      "derived_permissions_median": 2,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 4,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 4.5686,
+      "insert_ms_min": 4.2118,
+      "insert_ms_max": 4.8795,
+      "derived_roles_median": 3,
+      "derived_permissions_median": 16,
+      "max_depth_observed": 3
+    },
+    {
+      "b": 2,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 3.0412,
+      "insert_ms_min": 2.6658,
+      "insert_ms_max": 4.8017,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 2,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 4,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 4.9045,
+      "insert_ms_min": 4.7653,
+      "insert_ms_max": 5.338,
+      "derived_roles_median": 4,
+      "derived_permissions_median": 20,
+      "max_depth_observed": 4
+    },
+    {
+      "b": 4,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 2.9865,
+      "insert_ms_min": 2.9149,
+      "insert_ms_max": 3.1061,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 4,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 2,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 3.6875,
+      "insert_ms_min": 3.5371,
+      "insert_ms_max": 4.1274,
+      "derived_roles_median": 4,
+      "derived_permissions_median": 10,
+      "max_depth_observed": 4
+    },
+    {
+      "b": 1,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 2.9403,
+      "insert_ms_min": 2.7328,
+      "insert_ms_max": 3.0554,
+      "derived_roles_median": 4,
+      "derived_permissions_median": 5,
+      "max_depth_observed": 4
+    },
+    {
+      "b": 4,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 3.3734,
+      "insert_ms_min": 3.2609,
+      "insert_ms_max": 3.5954,
+      "derived_roles_median": 2,
+      "derived_permissions_median": 12,
+      "max_depth_observed": 2
+    },
+    {
+      "b": 1,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 2.1444,
+      "insert_ms_min": 2.0271,
+      "insert_ms_max": 2.217,
+      "derived_roles_median": 2,
+      "derived_permissions_median": 3,
+      "max_depth_observed": 2
+    },
+    {
+      "b": 8,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 6.7663,
+      "insert_ms_min": 6.3897,
+      "insert_ms_max": 7.8923,
+      "derived_roles_median": 3,
+      "derived_permissions_median": 32,
+      "max_depth_observed": 3
+    },
+    {
+      "b": 8,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 3.8207,
+      "insert_ms_min": 3.7792,
+      "insert_ms_max": 4.054,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 8,
+      "max_depth_observed": 1
+    },
+    {
+      "b": 8,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 5.363,
+      "insert_ms_min": 5.0634,
+      "insert_ms_max": 16.2405,
+      "derived_roles_median": 2,
+      "derived_permissions_median": 24,
+      "max_depth_observed": 2
+    }
+  ],
+  "cell_order": [
+    [
+      8,
+      5
+    ],
+    [
+      4,
+      2
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      8,
+      2
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      4,
+      4
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      4,
+      5
+    ],
+    [
+      4,
+      1
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      4,
+      3
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      8,
+      4
+    ],
+    [
+      8,
+      1
+    ],
+    [
+      8,
+      3
+    ]
+  ],
+  "branching_cells": [
+    {
+      "rewrites_per_hop": 1,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 3.0522,
+      "insert_ms_max": 3.8213,
+      "derived_roles_median": 4,
+      "derived_permissions_median": 4,
+      "max_depth_observed": 4
+    },
+    {
+      "rewrites_per_hop": 3,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 2.3847,
+      "insert_ms_max": 2.707,
+      "derived_roles_median": 3,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    },
+    {
+      "rewrites_per_hop": 3,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 12.4365,
+      "insert_ms_max": 40.0281,
+      "derived_roles_median": 12,
+      "derived_permissions_median": 4,
+      "max_depth_observed": 4
+    },
+    {
+      "rewrites_per_hop": 1,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 3.9932,
+      "insert_ms_max": 6.2307,
+      "derived_roles_median": 2,
+      "derived_permissions_median": 2,
+      "max_depth_observed": 2
+    },
+    {
+      "rewrites_per_hop": 1,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 3.6093,
+      "insert_ms_max": 5.4308,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    },
+    {
+      "rewrites_per_hop": 2,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 5.9622,
+      "insert_ms_max": 68.1908,
+      "derived_roles_median": 6,
+      "derived_permissions_median": 3,
+      "max_depth_observed": 3
+    },
+    {
+      "rewrites_per_hop": 2,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 4.3359,
+      "insert_ms_max": 10.3645,
+      "derived_roles_median": 2,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    },
+    {
+      "rewrites_per_hop": 3,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 4.2791,
+      "insert_ms_max": 6.5609,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    },
+    {
+      "rewrites_per_hop": 1,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 3.7784,
+      "insert_ms_max": 4.8006,
+      "derived_roles_median": 3,
+      "derived_permissions_median": 3,
+      "max_depth_observed": 3
+    },
+    {
+      "rewrites_per_hop": 2,
+      "d": 5,
+      "repeats": 7,
+      "insert_ms_median": 7.7127,
+      "insert_ms_max": 9.7689,
+      "derived_roles_median": 8,
+      "derived_permissions_median": 4,
+      "max_depth_observed": 4
+    },
+    {
+      "rewrites_per_hop": 3,
+      "d": 4,
+      "repeats": 7,
+      "insert_ms_median": 7.3253,
+      "insert_ms_max": 9.8849,
+      "derived_roles_median": 9,
+      "derived_permissions_median": 3,
+      "max_depth_observed": 3
+    },
+    {
+      "rewrites_per_hop": 3,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 4.3184,
+      "insert_ms_max": 5.0023,
+      "derived_roles_median": 6,
+      "derived_permissions_median": 2,
+      "max_depth_observed": 2
+    },
+    {
+      "rewrites_per_hop": 1,
+      "d": 2,
+      "repeats": 7,
+      "insert_ms_median": 2.3906,
+      "insert_ms_max": 2.7061,
+      "derived_roles_median": 1,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    },
+    {
+      "rewrites_per_hop": 2,
+      "d": 3,
+      "repeats": 7,
+      "insert_ms_median": 3.5348,
+      "insert_ms_max": 6.5048,
+      "derived_roles_median": 4,
+      "derived_permissions_median": 2,
+      "max_depth_observed": 2
+    },
+    {
+      "rewrites_per_hop": 2,
+      "d": 1,
+      "repeats": 7,
+      "insert_ms_median": 5.3718,
+      "insert_ms_max": 10.0003,
+      "derived_roles_median": 0,
+      "derived_permissions_median": 1,
+      "max_depth_observed": 1
+    }
+  ],
+  "branching_cell_order": [
+    [
+      1,
+      5
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      3
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      1
+    ]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "user": "mp-user-83022ac7",
+  "object": "mp-doc-01770364",
+  "r1_invite": "01a275a4-abae-743f-8161-e5432b027437",
+  "r2_owner": "01a275a4-abc2-740a-8bb7-445939195e3e",
+  "permissions_after_r1": 1,
+  "permissions_after_both": 2,
+  "lineage_after_both": [
+    {
+      "permission": "01a275a4-abbe-7aae-aa9b-4586db749137",
+      "parent_relation": "01a275a4-abae-743f-8161-e5432b027437"
+    },
+    {
+      "permission": "01a275a4-abc3-778d-b28e-555d07101452",
+      "parent_relation": "01a275a4-abc2-740a-8bb7-445939195e3e"
+    }
+  ],
+  "permissions_after_deleting_r1": 1,
+  "surviving_parent_relations": [
+    "01a275a4-abc2-740a-8bb7-445939195e3e"
+  ],
+  "r2_still_present": true,
+  "permissions_after_deleting_both": 0,
+  "materializes_one_row_per_justification": true,
+  "verdict": "CORRECT: partial retraction preserves the surviving justification"
+}
